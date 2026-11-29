@@ -3,15 +3,6 @@
 All notable changes to LedgerStore, the persistence layer of LedgerLite.
 Schema identifiers refer to `DatabaseMigrator` migration names.
 
-## [Unreleased]
-
-### Tooling
-- `SeedTool` executable: builds `ledger_v1.sqlite` (3 wallets, 5,000 transactions,
-  including the legacy rows listed under Known issues) and `golden_snapshot.json`
-  with per-wallet balances of the clean rows in integer cents, and the flagged rows
-  listed with the value the v1 database stores. Fixed seed; output is byte-identical
-  between runs.
-
 ## [1.2.1] - 2024-03-18
 
 ### Fixed
