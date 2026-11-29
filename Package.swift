@@ -9,7 +9,6 @@ let package = Package(
     ],
     products: [
         .library(name: "LedgerStore", targets: ["LedgerStore"]),
-        .executable(name: "SeedTool", targets: ["SeedTool"]),
     ],
     dependencies: [
         .package(url: "https://github.com/groue/GRDB.swift.git", from: "7.0.0"),
@@ -18,13 +17,6 @@ let package = Package(
         .target(
             name: "LedgerStore",
             dependencies: [
-                .product(name: "GRDB", package: "GRDB.swift"),
-            ]
-        ),
-        .executableTarget(
-            name: "SeedTool",
-            dependencies: [
-                "LedgerStore",
                 .product(name: "GRDB", package: "GRDB.swift"),
             ]
         ),
