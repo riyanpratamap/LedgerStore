@@ -8,7 +8,7 @@ import GRDB
 public struct Transaction: Codable, Equatable, Hashable, Sendable {
     public var id: Int64?
     public var walletId: Int64
-    public var amount: Double
+    public var amountCents: Int64
     public var category: String
     public var note: String?
     public var occurredAt: Date
@@ -16,14 +16,14 @@ public struct Transaction: Codable, Equatable, Hashable, Sendable {
     public init(
         id: Int64? = nil,
         walletId: Int64,
-        amount: Double,
+        amountCents: Int64,
         category: String,
         note: String? = nil,
         occurredAt: Date
     ) {
         self.id = id
         self.walletId = walletId
-        self.amount = amount
+        self.amountCents = amountCents
         self.category = category
         self.note = note
         self.occurredAt = occurredAt
@@ -40,7 +40,7 @@ extension Transaction: FetchableRecord, MutablePersistableRecord {
     public enum Columns {
         public static let id = Column(CodingKeys.id)
         public static let walletId = Column(CodingKeys.walletId)
-        public static let amount = Column(CodingKeys.amount)
+        public static let amountCents = Column(CodingKeys.amountCents)
         public static let category = Column(CodingKeys.category)
         public static let note = Column(CodingKeys.note)
         public static let occurredAt = Column(CodingKeys.occurredAt)
