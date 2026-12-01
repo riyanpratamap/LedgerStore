@@ -25,13 +25,13 @@ public struct TransactionRepository: Sendable {
         }
     }
 
-    /// SUM(amount) for the wallet. Returns 0 for a wallet with no transactions.
-    public func balance(for walletId: Int64) throws -> Double {
+    /// SUM(amountCents) for the wallet. Returns 0 for a wallet with no transactions.
+    public func balance(for walletId: Int64) throws -> Int64 {
         try database.reader.read { db in
-            try Double.fetchOne(
+            try Int64.fetchOne(
                 db,
                 sql: """
-                    SELECT COALESCE(SUM(amount), 0)
+                    SELECT COALESCE(SUM(amountCents), 0)
                     FROM "transaction"
                     WHERE walletId = ?
                     """,
