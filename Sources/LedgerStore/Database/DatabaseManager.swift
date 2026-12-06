@@ -6,25 +6,25 @@ public final class DatabaseManager: Sendable {
     public let writer: any DatabaseWriter
 
     /// Opens (or creates) the database file at `path` and migrates it.
-    public convenience init(path: String) throws {
+    public convenience init(path: String, policy: ContestedRowPolicy = .quarantine) throws {
         var config = Configuration()
         config.foreignKeysEnabled = true
         #if DEBUG
         config.publicStatementArguments = true
         #endif
         let pool = try DatabasePool(path: path, configuration: config)
-        try self.init(writer: pool)
+        try self.init(writer: pool, policy: policy)
     }
 
     /// Wraps an existing writer. Used by tests with an in-memory `DatabaseQueue`.
-    public init(writer: any DatabaseWriter) throws {
+    public init(writer: any DatabaseWriter, policy: ContestedRowPolicy = .quarantine) throws {
         self.writer = writer
-        try Self.migrator.migrate(writer)
+        try Self.migrator(policy: policy).migrate(writer)
     }
 
     public var reader: any DatabaseReader { writer }
 
-    public static var migrator: DatabaseMigrator {
+    public static func migrator(policy: ContestedRowPolicy) -> DatabaseMigrator {
         var migrator = DatabaseMigrator()
 
         #if DEBUG
@@ -62,6 +62,10 @@ public final class DatabaseManager: Sendable {
                 on: "transaction",
                 columns: ["occurredAt"]
             )
+        }
+
+        migrator.registerMigration("v2-amount-cents") { db in
+            try AmountCentsMigration.run(db, policy: policy)
         }
 
         return migrator
