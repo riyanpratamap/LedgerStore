@@ -5,29 +5,26 @@ import GRDB
 public final class DatabaseManager: Sendable {
     public let writer: any DatabaseWriter
 
-    /* In DatabaseManager, I add a policy parameter to this initializer, so whoever opens the database chooses how contested rows are handled. Quarantine as the default is decided later, in Stage 3C */
     /// Opens (or creates) the database file at `path` and migrates it.
-    public convenience init(path: String, policy: ContestedRowPolicy = .quarantine) throws {
+    public convenience init(path: String) throws {
         var config = Configuration()
         config.foreignKeysEnabled = true
         #if DEBUG
         config.publicStatementArguments = true
         #endif
         let pool = try DatabasePool(path: path, configuration: config)
-        try self.init(writer: pool, policy: policy)
+        try self.init(writer: pool)
     }
 
-    /* The writer initializer takes the same policy and hands it to the migrator */
     /// Wraps an existing writer. Used by tests with an in-memory `DatabaseQueue`.
-    public init(writer: any DatabaseWriter, policy: ContestedRowPolicy = .quarantine) throws {
+    public init(writer: any DatabaseWriter) throws {
         self.writer = writer
-        try Self.migrator(policy: policy).migrate(writer)
+        try Self.migrator.migrate(writer)
     }
 
     public var reader: any DatabaseReader { writer }
 
-    /* The migrator becomes a function that takes the policy, because the new migration needs it */
-    public static func migrator(policy: ContestedRowPolicy) -> DatabaseMigrator {
+    public static var migrator: DatabaseMigrator {
         var migrator = DatabaseMigrator()
 
         #if DEBUG
@@ -65,11 +62,6 @@ public final class DatabaseManager: Sendable {
                 on: "transaction",
                 columns: ["occurredAt"]
             )
-        }
-
-        /* v1-initial stays frozen, so I register a new migration called v2-amount-cents. It runs AmountCentsMigration with the policy */
-        migrator.registerMigration("v2-amount-cents") { db in
-            try AmountCentsMigration.run(db, policy: policy)
         }
 
         return migrator

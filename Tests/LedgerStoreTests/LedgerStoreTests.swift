@@ -25,8 +25,7 @@ final class LedgerStoreTests: XCTestCase {
         try queue.read { db in
             XCTAssertTrue(try db.tableExists("wallet"))
             XCTAssertTrue(try db.tableExists("transaction"))
-            /* In LedgerStoreTests, an empty database should now run both migrations */
-            XCTAssertEqual(try DatabaseManager.migrator(policy: .quarantine).appliedMigrations(db), ["v1-initial", "v2-amount-cents"])
+            XCTAssertEqual(try DatabaseManager.migrator.appliedMigrations(db), ["v1-initial"])
 
             let indexed = try db.indexes(on: "transaction").map(\.columns)
             XCTAssertTrue(indexed.contains(["walletId"]))
@@ -48,10 +47,9 @@ final class LedgerStoreTests: XCTestCase {
         let bankId = try XCTUnwrap(bank.id)
 
         let day = Date(timeIntervalSince1970: 1_700_000_000)
-        /* The sample amounts become cents. Four dollars fifty is four hundred fifty */
-        try transactions.insert(Transaction(walletId: cashId, amountCents: 450, category: "Coffee", occurredAt: day))
-        try transactions.insert(Transaction(walletId: cashId, amountCents: 1200, category: "lunch", note: "w/ team", occurredAt: day.addingTimeInterval(3600)))
-        try transactions.insert(Transaction(walletId: bankId, amountCents: 120_000, category: "Salary", occurredAt: day))
+        try transactions.insert(Transaction(walletId: cashId, amount: 4.5, category: "Coffee", occurredAt: day))
+        try transactions.insert(Transaction(walletId: cashId, amount: 12, category: "lunch", note: "w/ team", occurredAt: day.addingTimeInterval(3600)))
+        try transactions.insert(Transaction(walletId: bankId, amount: 1200, category: "Salary", occurredAt: day))
 
         let fetched = try transactions.fetch(walletId: cashId)
         XCTAssertEqual(fetched.count, 2)
@@ -67,12 +65,11 @@ final class LedgerStoreTests: XCTestCase {
         let walletId = try XCTUnwrap(wallets.insert(Wallet(name: "Groceries")).id)
 
         let now = Date(timeIntervalSince1970: 1_700_000_000)
-        for cents: Int64 in [2500, 1050, -550, 10_000] {
-            try transactions.insert(Transaction(walletId: walletId, amountCents: cents, category: "Food", occurredAt: now))
+        for amount in [25.0, 10.5, -5.5, 100.0] {
+            try transactions.insert(Transaction(walletId: walletId, amount: amount, category: "Food", occurredAt: now))
         }
 
-        /* So this balance is now thirteen thousand cents. Next, I run swift build in the terminal panel, and I expect no errors */
-        XCTAssertEqual(try transactions.balance(for: walletId), 13_000)
+        XCTAssertEqual(try transactions.balance(for: walletId), 130.0, accuracy: 0.001)
     }
 
     func testBalanceOfEmptyWalletIsZero() throws {
