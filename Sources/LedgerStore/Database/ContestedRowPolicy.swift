@@ -1,5 +1,6 @@
-/* I'm creating ContestedRowPolicy in the Database folder. It lists three ways to treat the six contested rows, so the tests can compare them instead of me guessing */
+/* I'm typing a public enum called ContestedRowPolicy. It's CaseIterable, so the tests can loop over every case, and Sendable. */
 public enum ContestedRowPolicy: CaseIterable, Sendable {
+    /* It has three cases. quarantine, roundHalfEven, and roundHalfAwayFromZero. */
     case quarantine
     case roundHalfEven
     case roundHalfAwayFromZero

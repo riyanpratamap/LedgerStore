@@ -25,13 +25,15 @@ public struct TransactionRepository: Sendable {
         }
     }
 
-    /* In TransactionRepository, the balance is now a plain sum of integer cents, so there is no float rounding left */
+    /* In the balance function, the return type changes from Double to Int64. */
     /// SUM(amountCents) for the wallet. Returns 0 for a wallet with no transactions.
     public func balance(for walletId: Int64) throws -> Int64 {
         try database.reader.read { db in
+            /* I fetch an Int64 instead of a Double. */
             try Int64.fetchOne(
                 db,
                 sql: """
+                    /* And the SQL sums amountCents instead of amount. */
                     SELECT COALESCE(SUM(amountCents), 0)
                     FROM "transaction"
                     WHERE walletId = ?
