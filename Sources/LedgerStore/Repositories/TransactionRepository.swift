@@ -25,6 +25,7 @@ public struct TransactionRepository: Sendable {
         }
     }
 
+    /* In TransactionRepository, the balance is now a plain sum of integer cents, so there is no float rounding left */
     /// SUM(amountCents) for the wallet. Returns 0 for a wallet with no transactions.
     public func balance(for walletId: Int64) throws -> Int64 {
         try database.reader.read { db in

@@ -5,6 +5,7 @@ import GRDB
 public final class DatabaseManager: Sendable {
     public let writer: any DatabaseWriter
 
+    /* In DatabaseManager, I add a policy parameter to this initializer, so whoever opens the database chooses how contested rows are handled. Quarantine as the default is decided later, in Stage 3C */
     /// Opens (or creates) the database file at `path` and migrates it.
     public convenience init(path: String, policy: ContestedRowPolicy = .quarantine) throws {
         var config = Configuration()
@@ -16,6 +17,7 @@ public final class DatabaseManager: Sendable {
         try self.init(writer: pool, policy: policy)
     }
 
+    /* The writer initializer takes the same policy and hands it to the migrator */
     /// Wraps an existing writer. Used by tests with an in-memory `DatabaseQueue`.
     public init(writer: any DatabaseWriter, policy: ContestedRowPolicy = .quarantine) throws {
         self.writer = writer
@@ -24,6 +26,7 @@ public final class DatabaseManager: Sendable {
 
     public var reader: any DatabaseReader { writer }
 
+    /* The migrator becomes a function that takes the policy, because the new migration needs it */
     public static func migrator(policy: ContestedRowPolicy) -> DatabaseMigrator {
         var migrator = DatabaseMigrator()
 
@@ -64,6 +67,7 @@ public final class DatabaseManager: Sendable {
             )
         }
 
+        /* v1-initial stays frozen, so I register a new migration called v2-amount-cents. It runs AmountCentsMigration with the policy */
         migrator.registerMigration("v2-amount-cents") { db in
             try AmountCentsMigration.run(db, policy: policy)
         }

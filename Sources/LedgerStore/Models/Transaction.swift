@@ -8,11 +8,13 @@ import GRDB
 public struct Transaction: Codable, Equatable, Hashable, Sendable {
     public var id: Int64?
     public var walletId: Int64
+    /* In Transaction.swift under Models, the amount becomes amountCents, a whole number of cents stored as Int64 */
     public var amountCents: Int64
     public var category: String
     public var note: String?
     public var occurredAt: Date
 
+    /* The initializer takes amountCents too */
     public init(
         id: Int64? = nil,
         walletId: Int64,
@@ -37,6 +39,7 @@ extension Transaction: FetchableRecord, MutablePersistableRecord {
 
     public static let wallet = belongsTo(Wallet.self)
 
+    /* And the Columns enum points at the new amountCents column */
     public enum Columns {
         public static let id = Column(CodingKeys.id)
         public static let walletId = Column(CodingKeys.walletId)
