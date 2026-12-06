@@ -2,7 +2,7 @@
 -- Run from the LedgerStor folder in the terminal panel, in this order.
 
 -- 1. Shell setup (run the first line in the terminal, then paste the two dot commands)
--- sqlite3 -readonly Fixtures/ledger_v1.sqlite
+sqlite3 -readonly Fixtures/ledger_v1.sqlite
 .headers on
 .mode column
 
