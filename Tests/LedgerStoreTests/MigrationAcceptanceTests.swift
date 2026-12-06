@@ -3,24 +3,18 @@ import GRDB
 import XCTest
 @testable import LedgerStore
 
-/*
-	Now I'll define the final acceptance test suite to generate Output/ledger_v2.sqlite with the default initializer and verify every invariant
-*/
+/* This is the final acceptance test. It creates Output/ledger_v2.sqlite with the default initializer, and checks every rule */
 final class MigrationAcceptanceTests: XCTestCase {
     func testChosenPolicyMeetsStandards() throws {
         let snapshot = try loadSnapshot()
         let outURL = try outputCopyOfV1(named: "ledger_v2.sqlite")
         let shownV1 = try displayedCentsPerWallet(v1At: outURL)
 
-        /*
-        	First I'll open ledger_v2.sqlite through the default DatabaseManager initializer to trigger the quarantine migration automatically
-        */
+        /* I open the copy with no policy argument, so this also proves quarantine is the default */
         let manager = try DatabaseManager(path: outURL.path)
 
         try manager.reader.read { db in
-            /*
-            	Next I'll verify both migrations ran, all five thousand records are accounted for, and the twelve flagged IDs match golden_snapshot.json
-            */
+            /* First, both migrations must have run, all five thousand records must be accounted for, and the flagged IDs must match the snapshot */
             let applied = try DatabaseManager.migrator(policy: .quarantine).appliedMigrations(db)
             XCTAssertEqual(applied, ["v1-initial", "v2-amount-cents"])
 
@@ -33,9 +27,7 @@ final class MigrationAcceptanceTests: XCTestCase {
             let flaggedIds = try Int64.fetchAll(db, sql: "SELECT id FROM migration_flag ORDER BY id")
             XCTAssertEqual(flaggedIds, snapshot.flaggedTransactionIds.sorted())
 
-            /*
-            	Then for each wallet, I'll assert exact integer-cent equality on clean rows and verify cent-level traceability back to version one
-            */
+            /* For each wallet, the clean balance must match the snapshot to the exact cent, and the quarantined values must trace back to what version one showed */
             for wallet in snapshot.wallets {
                 let cleanAfter = try Int64.fetchOne(db, sql: """
                     SELECT COALESCE(SUM(amountCents), 0) FROM "transaction" WHERE walletId = ?
@@ -54,9 +46,7 @@ final class MigrationAcceptanceTests: XCTestCase {
                 XCTAssertEqual(redisplayed * 100, Decimal(shownV1[wallet.id] ?? 0))
             }
 
-            /*
-            	Finally I'll confirm both version one indexes were recreated and run a foreign-key check with zero errors
-            */
+            /* Last, both indexes must exist again, and the foreign key check must find no errors */
             let indexes = try String.fetchAll(db, sql: """
                 SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'transaction'
                 """)
