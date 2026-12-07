@@ -5,7 +5,11 @@ import XCTest
 
 /* I'll create a Snapshot struct to read golden_snapshot.json, since it holds the clean balances and the twelve flagged IDs I check against. */
 struct Snapshot: Decodable {
-    struct Wallet: Decodable { let id: Int64; let name: String; let cleanRowsBalanceCents: Int64 }
+    struct Wallet: Decodable { 
+        let id: Int64
+        let name: String
+        let cleanRowsBalanceCents: Int64 
+    }
     let wallets: [Wallet]
     let flaggedTransactionIds: [Int64]
 }
