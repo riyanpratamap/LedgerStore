@@ -117,3 +117,10 @@ func shownCents(_ walletId: Int64) throws -> Int64 {
     }
     return BalanceFormatter.displayedCents(for: total)
 }
+
+/// Copies ledger_v1.sqlite to `path`, replacing any old copy, and returns the path.
+func copyV1(to path: String) throws -> String {
+    try? FileManager.default.removeItem(atPath: path)
+    try FileManager.default.copyItem(atPath: fixtures.path + "/ledger_v1.sqlite", toPath: path)
+    return path
+}

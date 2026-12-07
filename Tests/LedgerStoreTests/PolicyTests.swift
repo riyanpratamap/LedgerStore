@@ -4,11 +4,9 @@ import XCTest
 @testable import LedgerStore
 
 final class PolicyTests: XCTestCase {
-    /* I'll create migrate function to copy the old database and open it with a policy, since the original file must stay untouched. */
+    /* I'll create migrate function to open a fresh copy of the old database with a policy, since the original file must stay untouched. */
     func migrate(_ policy: ContestedRowPolicy, to path: String) throws -> DatabaseManager {
-        try? FileManager.default.removeItem(atPath: path)
-        try FileManager.default.copyItem(atPath: fixtures.path + "/ledger_v1.sqlite", toPath: path)
-        return try DatabaseManager(path: path, policy: policy)
+        try DatabaseManager(path: copyV1(to: path), policy: policy)
     }
 
     /* I'll create check function to measure one wallet, starting with the version one balance from shownCents, since that's the baseline for Standard B. */
