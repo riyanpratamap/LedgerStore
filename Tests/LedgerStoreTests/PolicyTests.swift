@@ -43,6 +43,10 @@ final class PolicyTests: XCTestCase {
         return (clean == wallet.cleanRowsBalanceCents, after - shown, traced == shown)
     }
 
+    /*
+        STOP, Look at the doc!
+    */
+
     /* I'll create testComparePolicies to run all three policies on fresh copies, since I want to compare them side by side before choosing. */
     func testComparePolicies() throws {
         let snapshot = try loadSnapshot()
