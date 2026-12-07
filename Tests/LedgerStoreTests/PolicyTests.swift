@@ -61,12 +61,10 @@ final class PolicyTests: XCTestCase {
         }
     }
 
-    /* I'll create the acceptance test to migrate with quarantine into the Output folder, since that's the final database I deliver. */
+    /* I'll create the acceptance test to migrate with quarantine into the Output folder from Stage 4, since that's the final database I deliver. */
     func testQuarantineMeetsStandards() throws {
         let snapshot = try loadSnapshot()
-        let output = fixtures.deletingLastPathComponent().appendingPathComponent("Output")
-        try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
-        let manager = try migrate(.quarantine, to: output.path + "/ledger_v2.sqlite")
+        let manager = try migrate(.quarantine, to: fixtures.path + "/../Output/ledger_v2.sqlite")
         try manager.reader.read { db in
             /* I'll check that every row was migrated or flagged, since no record may be lost. */
             let migrated = try Int.fetchOne(db, sql: #"SELECT COUNT(*) FROM "transaction""#)!
