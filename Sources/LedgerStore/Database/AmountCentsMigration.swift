@@ -6,9 +6,16 @@ enum AmountCentsMigration {
     static func run(_ db: Database, policy: ContestedRowPolicy) throws {
         /* I'll create the migration_flag table and add an amountCents column, since flagged rows need a home and the indexes should stay untouched. */
         try db.execute(sql: """
-            CREATE TABLE migration_flag (id INTEGER PRIMARY KEY, walletId INTEGER NOT NULL,
-              storedValue TEXT NOT NULL, reason TEXT NOT NULL, action TEXT NOT NULL,
-              category TEXT NOT NULL, note TEXT, occurredAt DATETIME NOT NULL);
+            CREATE TABLE migration_flag (
+                id INTEGER PRIMARY KEY, 
+                walletId INTEGER NOT NULL,
+                storedValue TEXT NOT NULL, 
+                reason TEXT NOT NULL,
+                action TEXT NOT NULL,
+                category TEXT NOT NULL, 
+                note TEXT, 
+                occurredAt DATETIME NOT NULL
+            );
             ALTER TABLE "transaction" ADD COLUMN amountCents INTEGER;
             """)
 
