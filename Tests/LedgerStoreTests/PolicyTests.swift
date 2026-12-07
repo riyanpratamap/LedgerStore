@@ -3,27 +3,7 @@ import GRDB
 import XCTest
 @testable import LedgerStore
 
-/* I'll create a Snapshot struct to read golden_snapshot.json, since it holds the clean balances and the twelve flagged IDs I check against. */
-struct Snapshot: Decodable {
-    struct Wallet: Decodable { 
-        let id: Int64
-        let name: String
-        let cleanRowsBalanceCents: Int64 
-    }
-    let wallets: [Wallet]
-    let flaggedTransactionIds: [Int64]
-}
-
 final class PolicyTests: XCTestCase {
-    /* I'll add a fixtures path to find the Fixtures folder, since every test reads its files from there. */
-    let fixtures = URL(fileURLWithPath: #filePath + "/../../../Fixtures").standardized
-
-    /* I'll create loadSnapshot function to load the snapshot file, since both tests need it. */
-    func loadSnapshot() throws -> Snapshot {
-        let data = try Data(contentsOf: fixtures.appendingPathComponent("golden_snapshot.json"))
-        return try JSONDecoder().decode(Snapshot.self, from: data)
-    }
-
     /* I'll create migrate function to copy the old database and open it with a policy, since the original file must stay untouched. */
     func migrate(_ policy: ContestedRowPolicy, to path: String) throws -> DatabaseManager {
         try? FileManager.default.removeItem(atPath: path)
@@ -31,13 +11,9 @@ final class PolicyTests: XCTestCase {
         return try DatabaseManager(path: path, policy: policy)
     }
 
-    /* I'll create check function to measure one wallet, starting with the balance users saw in version one, since that's the baseline for Standard B. */
+    /* I'll create check function to measure one wallet, starting with the version one balance from shownCents, since that's the baseline for Standard B. */
     func check(_ db: Database, _ wallet: Snapshot.Wallet) throws -> (a: Bool, change: Int64, traceable: Bool) {
-        let v1 = try DatabaseQueue(path: fixtures.path + "/ledger_v1.sqlite")
-        let v1Total = try v1.read { v1db in
-            try Double.fetchOne(v1db, sql: #"SELECT SUM(amount) FROM "transaction" WHERE walletId = ?"#, arguments: [wallet.id])!
-        }
-        let shown = BalanceFormatter.displayedCents(for: v1Total)
+        let shown = try shownCents(wallet.id)
 
         /* I'll read the new balance and the clean-row balance, for Standard A, since flagged rows shouldn't count there. */
         let after = try Int64.fetchOne(db, sql: #"SELECT SUM(amountCents) FROM "transaction" WHERE walletId = ?"#, arguments: [wallet.id])!

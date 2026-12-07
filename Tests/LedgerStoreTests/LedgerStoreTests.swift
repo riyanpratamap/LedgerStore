@@ -86,3 +86,34 @@ final class LedgerStoreTests: XCTestCase {
         XCTAssertEqual(try transactions.balance(for: walletId), 0)
     }
 }
+
+// MARK: - Shared test helpers (used by PolicyTests)
+
+/// The shape of Fixtures/golden_snapshot.json.
+struct Snapshot: Decodable {
+    struct Wallet: Decodable {
+        let id: Int64
+        let name: String
+        let cleanRowsBalanceCents: Int64
+    }
+    let wallets: [Wallet]
+    let flaggedTransactionIds: [Int64]
+}
+
+/// The package's Fixtures folder.
+let fixtures = URL(fileURLWithPath: #filePath + "/../../../Fixtures").standardized
+
+/// Loads Fixtures/golden_snapshot.json.
+func loadSnapshot() throws -> Snapshot {
+    let data = try Data(contentsOf: fixtures.appendingPathComponent("golden_snapshot.json"))
+    return try JSONDecoder().decode(Snapshot.self, from: data)
+}
+
+/// The balance version one showed for a wallet, rounded half-even like the app.
+func shownCents(_ walletId: Int64) throws -> Int64 {
+    let v1 = try DatabaseQueue(path: fixtures.path + "/ledger_v1.sqlite")
+    let total = try v1.read { db in
+        try Double.fetchOne(db, sql: #"SELECT SUM(amount) FROM "transaction" WHERE walletId = ?"#, arguments: [walletId])!
+    }
+    return BalanceFormatter.displayedCents(for: total)
+}
