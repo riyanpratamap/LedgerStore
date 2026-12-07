@@ -51,7 +51,7 @@ final class PolicyTests: XCTestCase {
             try manager.reader.read { db in
                 for wallet in snapshot.wallets {
                     let result = try check(db, wallet)
-                    print("\(policy) | \(wallet.name) | A=\(result.a) | Bchange=\(result.change) | traceable=\(result.traceable)")
+                    print("\(policy) | \(wallet.name) | Bchange=\(result.change) | traceable=\(result.traceable)")
                 }
             }
         }
