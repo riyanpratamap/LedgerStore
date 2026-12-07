@@ -32,6 +32,8 @@ final class PolicyTests: XCTestCase {
         let snapshot = try loadSnapshot()
         for policy in ContestedRowPolicy.allCases {
             let manager = try migrate(policy, to: NSTemporaryDirectory() + "\(policy).sqlite")
+            
+            /* I'll print the policy, wallet, balance change, and traceability on one line, since that's what I'll read in Stage 3C. */
             try manager.reader.read { db in
                 for wallet in snapshot.wallets {
                     let result = try check(db, wallet)
@@ -40,6 +42,10 @@ final class PolicyTests: XCTestCase {
             }
         }
     }
+
+    /*
+        STOP, Look at the doc!
+    */
 
     /* I'll create the acceptance test to migrate with quarantine into the Output folder from Stage 4, since that's the final database I deliver. */
     func testQuarantineMeetsStandards() throws {
