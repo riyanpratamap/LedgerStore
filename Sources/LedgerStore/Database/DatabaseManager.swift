@@ -5,7 +5,7 @@ import GRDB
 public final class DatabaseManager: Sendable {
     public let writer: any DatabaseWriter
 
-    /* In the convenience initializer, I add a policy parameter of type ContestedRowPolicy. In Stage 3A I leave out the default. In Stage 3C, I come back and add equals quarantine. */
+    /* I'll add a policy parameter to this initializer, so the caller chooses how contested rows are handled. The default comes later, in Stage 3C. */
     /// Opens (or creates) the database file at `path` and migrates it.
     public convenience init(path: String, policy: ContestedRowPolicy = .quarantine) throws {
         var config = Configuration()
@@ -14,21 +14,21 @@ public final class DatabaseManager: Sendable {
         config.publicStatementArguments = true
         #endif
         let pool = try DatabasePool(path: path, configuration: config)
-        /* At the end, I pass the policy on to the writer initializer. */
+        /* I'll pass the policy on to the writer initializer, since that one runs the migrations. */
         try self.init(writer: pool, policy: policy)
     }
 
-    /* The writer initializer gets the same policy parameter, also without a default in Stage 3A. */
+    /* I'll add the same policy parameter here, since the tests open databases through this initializer too. */
     /// Wraps an existing writer. Used by tests with an in-memory `DatabaseQueue`.
     public init(writer: any DatabaseWriter, policy: ContestedRowPolicy = .quarantine) throws {
         self.writer = writer
-        /* Then I call migrator with the policy, and migrate the writer. */
+        /* I'll hand the policy to the migrator, since the new migration needs it. */
         try Self.migrator(policy: policy).migrate(writer)
     }
 
     public var reader: any DatabaseReader { writer }
 
-    /* The migrator becomes a static function that takes the policy, because the new migration needs it. */
+    /* I'll turn the migrator into a function that takes the policy, since a static property can't take parameters. */
     public static func migrator(policy: ContestedRowPolicy) -> DatabaseMigrator {
         var migrator = DatabaseMigrator()
 
@@ -69,7 +69,7 @@ public final class DatabaseManager: Sendable {
             )
         }
 
-        /* After the frozen v1-initial, I register a new migration called v2-amount-cents. Inside, it calls AmountCentsMigration run with the policy. */
+        /* I'll register a new v2-amount-cents migration, since v1-initial is frozen and can't change. */
         migrator.registerMigration("v2-amount-cents") { db in
             try AmountCentsMigration.run(db, policy: policy)
         }
