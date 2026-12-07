@@ -18,29 +18,31 @@ final class PolicyTests: XCTestCase {
     /* I'll add a fixtures path to find the Fixtures folder, since every test reads its files from there. */
     let fixtures = URL(fileURLWithPath: #filePath + "/../../../Fixtures").standardized
 
-    /* I'll create loadSnapshot to load the snapshot file, since both tests need it. */
+    /* I'll create loadSnapshot function to load the snapshot file, since both tests need it. */
     func loadSnapshot() throws -> Snapshot {
         let data = try Data(contentsOf: fixtures.appendingPathComponent("golden_snapshot.json"))
         return try JSONDecoder().decode(Snapshot.self, from: data)
     }
 
-    /* I'll create migrate to copy the old database and open it with a policy, since the original file must stay untouched. */
+    /* I'll create migrate function to copy the old database and open it with a policy, since the original file must stay untouched. */
     func migrate(_ policy: ContestedRowPolicy, to path: String) throws -> DatabaseManager {
         try? FileManager.default.removeItem(atPath: path)
         try FileManager.default.copyItem(atPath: fixtures.path + "/ledger_v1.sqlite", toPath: path)
         return try DatabaseManager(path: path, policy: policy)
     }
 
-    /* I'll create check to measure one wallet, starting with the balance users saw in version one, since that's the baseline for Standard B. */
+    /* I'll create check function to measure one wallet, starting with the balance users saw in version one, since that's the baseline for Standard B. */
     func check(_ db: Database, _ wallet: Snapshot.Wallet) throws -> (a: Bool, change: Int64, traceable: Bool) {
         let v1 = try DatabaseQueue(path: fixtures.path + "/ledger_v1.sqlite")
         let v1Total = try v1.read { v1db in
             try Double.fetchOne(v1db, sql: #"SELECT SUM(amount) FROM "transaction" WHERE walletId = ?"#, arguments: [wallet.id])!
         }
         let shown = BalanceFormatter.displayedCents(for: v1Total)
+
         /* I'll read the new balance and the clean-row balance, for Standard A, since flagged rows shouldn't count there. */
         let after = try Int64.fetchOne(db, sql: #"SELECT SUM(amountCents) FROM "transaction" WHERE walletId = ?"#, arguments: [wallet.id])!
         let clean = try Int64.fetchOne(db, sql: #"SELECT SUM(amountCents) FROM "transaction" WHERE walletId = ? AND id NOT IN (SELECT id FROM migration_flag)"#, arguments: [wallet.id])!
+        
         /* I'll add the quarantined amounts back to the new balance, to test traceability, since every cent users saw must still be accounted for. */
         let quarantined = try Double.fetchOne(db, sql: "SELECT TOTAL(storedValue) FROM migration_flag WHERE walletId = ? AND action = 'quarantined'", arguments: [wallet.id])!
         let traced = BalanceFormatter.displayedCents(for: Double(after) / 100 + quarantined)
@@ -69,12 +71,14 @@ final class PolicyTests: XCTestCase {
     func testQuarantineMeetsStandards() throws {
         let snapshot = try loadSnapshot()
         let manager = try migrate(.quarantine, to: fixtures.path + "/../Output/ledger_v2.sqlite")
+
         try manager.reader.read { db in
             /* I'll check that every row was migrated or flagged, since no record may be lost. */
             let migrated = try Int.fetchOne(db, sql: #"SELECT COUNT(*) FROM "transaction""#)!
             let flagged = try Int64.fetchAll(db, sql: "SELECT id FROM migration_flag ORDER BY id")
             XCTAssertEqual(migrated + flagged.count, 5000)
             XCTAssertEqual(flagged, snapshot.flaggedTransactionIds)
+            
             /* I'll check every wallet for Standard A and traceability, since those are my acceptance criteria. */
             for wallet in snapshot.wallets {
                 let result = try check(db, wallet)
