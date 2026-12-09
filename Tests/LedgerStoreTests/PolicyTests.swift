@@ -33,18 +33,17 @@ final class PolicyTests: XCTestCase {
         STOP, Look at the doc!
     */
 
-    /* Below the helpers, I'll create testComparePolicies. It runs all three policies on fresh copies of the same data, so the comparison is fair. */
+    /* Below the helpers, I'll create testComparePolicies, with one fresh copy of the old database per policy. */
     func testComparePolicies() throws {
         let snapshot = try loadSnapshot()
         for policy in ContestedRowPolicy.allCases {
             let manager = try migrate(policy, to: NSTemporaryDirectory() + "\(policy).sqlite")
             
-            /* For each policy, I'll check every wallet and print one line in the terminal. 
-            Each line shows the policy, wallet, balance change, and traceability, which I'll read in Stage 3. */
+            /* For each policy, I'll open its migrated copy and check every wallet. */
             try manager.reader.read { db in
                 for wallet in snapshot.wallets {
                     let result = try check(db, wallet)
-                    /* Then i will print the detail of them */
+                    /* Then I'll print one line per wallet, with the policy, balance change, and traceability, so I can compare them in the terminal. */
                     print("\(policy) | \(wallet.name) | Bchange=\(result.change) | traceable=\(result.traceable)")
                 }
             }
@@ -55,8 +54,7 @@ final class PolicyTests: XCTestCase {
         STOP, Look at the doc!
     */
 
-    /* At the end of the class, I'll create the acceptance test. It migrates with quarantine into the Output folder from Stage 4, 
-    since that's the final database I deliver. */
+    /* Here I'll create testQuarantineMeetsStandards, my acceptance test. It migrates with quarantine into the Output folder from Stage 4, since that's the final database I deliver. */
     func testQuarantineMeetsStandards() throws {
         let snapshot = try loadSnapshot()
         let manager = try migrate(.quarantine, to: fixtures.path + "/../Output/ledger_v2.sqlite")

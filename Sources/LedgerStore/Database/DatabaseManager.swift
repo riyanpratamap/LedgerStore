@@ -22,7 +22,7 @@ public final class DatabaseManager: Sendable {
     /// Wraps an existing writer. Used by tests with an in-memory `DatabaseQueue`.
     public init(writer: any DatabaseWriter, policy: ContestedRowPolicy = .quarantine) throws {
         self.writer = writer
-        /* Inside it, I'll hand the policy to the migrator, since the new migration needs it. */
+        /* Inside it, I'll call the migrator with the policy, instead of the old static property. */
         try Self.migrator(policy: policy).migrate(writer)
     }
 

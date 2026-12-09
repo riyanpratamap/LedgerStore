@@ -1,8 +1,7 @@
 /* In this new file, I'll create the ContestedRowPolicy enum. 
-I'll make it CaseIterable, so a test can loop over every policy instead of me picking one. */
+I'll make it CaseIterable, so the test can loop over all three cases. */
 public enum ContestedRowPolicy: CaseIterable, Sendable {
-    /* I'll add the three options for the six three-decimal rows. 
-    Quarantine moves them aside, and the other two round them in different ways. */
+    /* I'll add one case for each option, in the order I'll compare them. */
     case quarantine
     case roundHalfEven
     case roundHalfAwayFromZero

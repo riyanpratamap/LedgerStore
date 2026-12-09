@@ -43,8 +43,7 @@ extension Transaction: FetchableRecord, MutablePersistableRecord {
     public enum Columns {
         public static let id = Column(CodingKeys.id)
         public static let walletId = Column(CodingKeys.walletId)
-        /* Further down, in Columns, I'll change the amount column to amountCents and point it to amountCents, 
-        since the old amount column no longer exists. */
+        /* Further down, in Columns, I'll rename the amount column to amountCents, since the old amount column no longer exists. */
         public static let amountCents = Column(CodingKeys.amountCents)
         public static let category = Column(CodingKeys.category)
         public static let note = Column(CodingKeys.note)

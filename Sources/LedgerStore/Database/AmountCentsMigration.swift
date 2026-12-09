@@ -1,7 +1,7 @@
 /* At the top of the file, I'll import GRDB, since the migration runs its SQL through it. */
 import GRDB
 
-/* Below the import, I'll create the AmountCentsMigration enum with one run function, so all the conversion lives in one place. */
+/* Below the import, I'll create the AmountCentsMigration enum with one run function, which DatabaseManager calls. */
 enum AmountCentsMigration {
     static func run(_ db: Database, policy: ContestedRowPolicy) throws {
         /* Inside run, I'll create the migration_flag table, so flagged rows have a safe place to go. */
