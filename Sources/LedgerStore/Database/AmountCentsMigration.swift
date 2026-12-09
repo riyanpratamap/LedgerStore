@@ -1,10 +1,10 @@
-/* I'll import GRDB, since I need the database tools. */
+/* At the top of the file, I'll import GRDB, since the migration runs its SQL through it. */
 import GRDB
 
-/* I'll create an AmountCentsMigration enum with a run function, to keep all the conversion in one place. */
+/* Below the import, I'll create the AmountCentsMigration enum with one run function, so all the conversion lives in one place. */
 enum AmountCentsMigration {
     static func run(_ db: Database, policy: ContestedRowPolicy) throws {
-        /* I'll create the migration_flag table and add an amountCents column, since flagged rows need a home and the indexes should stay untouched. */
+        /* Inside run, I'll create the migration_flag table, so flagged rows have a safe place to go. */
         try db.execute(sql: """
             CREATE TABLE migration_flag (
                 id INTEGER PRIMARY KEY, 
@@ -16,49 +16,58 @@ enum AmountCentsMigration {
                 note TEXT, 
                 occurredAt DATETIME NOT NULL
             );
+            /* Then I'll add amountCents as a new column, since rebuilding the table would mean recreating its indexes. */
             ALTER TABLE "transaction" ADD COLUMN amountCents INTEGER;
             """)
 
-        /* I'll add a flag helper to copy one row into migration_flag, since several places below need it. */
+        /* Right below, I'll add a small flag helper that copies one row into migration_flag, since three places in the loop need it. */
         func flag(_ id: Int64, _ reason: String, _ action: String) throws {
+            /* Inside the helper, I'll copy the row with its stored value as text, plus the reason and action, so support sees exactly what was there. */
             try db.execute(sql: """
                 INSERT INTO migration_flag SELECT id, walletId, CAST(amount AS TEXT), ?, ?,
                   category, note, occurredAt FROM "transaction" WHERE id = ?
                 """, arguments: [reason, action, id])
         }
 
-        /* I'll pick the rounding rule once, since only roundHalfEven differs from normal rounding. */
+        /* Under the helper, I'll pick the rounding rule once, before the loop. 
+        Only roundHalfEven rounds ties to even, so the other policies use normal rounding. */
         let rule: FloatingPointRoundingRule = policy == .roundHalfEven ? .toNearestOrEven : .toNearestOrAwayFromZero
 
-        /* I'll read every row with its storage type, since the 'nan' rows are stored as text and the model would read them as zero. */
+        /* Next, I'll read every row with its storage type. 
+        I need typeof, because the 'nan' rows are stored as text, and the Swift model would read them as zero. */
         let rows = try Row.fetchAll(db, sql: #"SELECT id, amount, typeof(amount) AS kind FROM "transaction""#)
         for row in rows {
             let id: Int64 = row["id"]
-            /* I'll quarantine text rows right away, since 'nan' is not a real amount. */
+            /* Inside the loop, I'll quarantine text rows first and skip them, since 'nan' is not a real amount. */
             if row["kind"] as String == "text" {
                 try flag(id, "text_nan", "quarantined")
                 continue
             }
-            /* I'll check for a third decimal with a small tolerance, since float noise is not a real third decimal. */
+            /* Then I'll check for a third decimal, with a tolerance of one thousandth of a cent. 
+            An exact check would also catch about seven hundred rows of float noise. */
             let amount: Double = row["amount"]
             if abs(amount * 100 - (amount * 100).rounded()) > 0.001 {
-                /* I'll quarantine the row for the quarantine policy, and log it as kept for the rounding policies, since every contested row must be logged. */
+                /* For a three-decimal row, the quarantine policy moves it aside. 
+                The rounding policies keep it, but I still log it as kept, so every contested row is traceable. */
                 if policy == .quarantine {
                     try flag(id, "three_decimals", "quarantined")
                     continue
                 }
                 try flag(id, "three_decimals", "kept")
             }
-            /* I'll write the cents back for every kept row, since that's its new value. */
+            /* At the end of the loop, I'll write the cents for every row that stays, since that's its new value. */
             try db.execute(sql: #"UPDATE "transaction" SET amountCents = ? WHERE id = ?"#, arguments: [cents(amount, rule), id])
         }
 
-        /* I'll delete the rows with no cents and drop the old amount column, since quarantined rows now live in migration_flag and nothing should read the Double again. */
+        /* After the loop, I'll delete the rows that got no cents, since they're safe in migration_flag. 
+        Then I'll drop the old amount column, so nothing can read the Double again. */
         try db.execute(sql: #"DELETE FROM "transaction" WHERE amountCents IS NULL"#)
         try db.alter(table: "transaction") { t in t.drop(column: "amount") }
     }
 
-    /* I'll create a cents helper that multiplies by a thousand first, since that clears the float noise before the final rounding. */
+    /* At the bottom of the file, I'll add the cents helper. 
+    It rounds at a thousandth of a dollar first, which clears float noise like 0.28999 for 0.29. 
+    Then it rounds to whole cents with the policy's rule. */
     static func cents(_ amount: Double, _ rule: FloatingPointRoundingRule) -> Int64 {
         Int64(((amount * 1000).rounded() / 10).rounded(rule))
     }

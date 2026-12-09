@@ -10,7 +10,7 @@ final class LedgerStoreTests: XCTestCase {
         tempDir = FileManager.default.temporaryDirectory
             .appendingPathComponent("LedgerStoreTests-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
-        /* I'll pass policy quarantine to DatabaseManager here, since there is no default yet. */
+        /* In setUp at the top, I'll pass policy quarantine, since DatabaseManager has no default policy yet. */
         database = try DatabaseManager(path: tempDir.appendingPathComponent("ledger.sqlite").path, policy: .quarantine)
     }
 
@@ -21,13 +21,13 @@ final class LedgerStoreTests: XCTestCase {
 
     func testMigratorRunsOnEmptyDatabase() throws {
         let queue = try DatabaseQueue()
-        /* I'll pass policy quarantine here too, for the same reason. */
+        /* In the first test, I'll pass policy quarantine here too, for the same reason. */
         _ = try DatabaseManager(writer: queue, policy: .quarantine)
 
         try queue.read { db in
             XCTAssertTrue(try db.tableExists("wallet"))
             XCTAssertTrue(try db.tableExists("transaction"))
-            /* I'll expect both migrations on an empty database, since v2-amount-cents now runs after v1-initial. */
+            /* A few lines down, I'll expect both migrations, since v2-amount-cents now runs right after v1-initial. */
             XCTAssertEqual(try DatabaseManager.migrator(policy: .quarantine).appliedMigrations(db), ["v1-initial", "v2-amount-cents"])
 
             let indexed = try db.indexes(on: "transaction").map(\.columns)
@@ -50,8 +50,9 @@ final class LedgerStoreTests: XCTestCase {
         let bankId = try XCTUnwrap(bank.id)
 
         let day = Date(timeIntervalSince1970: 1_700_000_000)
-        /* I'll change the sample amounts to cents, since the model now takes amountCents. */
+        /* In the insert test, I'll change the sample amounts to cents, so 4.5 becomes 450, since the model now takes amountCents. */
         try transactions.insert(Transaction(walletId: cashId, amountCents: 450, category: "Coffee", occurredAt: day))
+        /* Then I'll add a second Cash row and one bank row, so the fetch test has two wallets to tell apart. */
         try transactions.insert(Transaction(walletId: cashId, amountCents: 1200, category: "lunch", note: "w/ team", occurredAt: day.addingTimeInterval(3600)))
         try transactions.insert(Transaction(walletId: bankId, amountCents: 120_000, category: "Salary", occurredAt: day))
 
@@ -69,12 +70,12 @@ final class LedgerStoreTests: XCTestCase {
         let walletId = try XCTUnwrap(wallets.insert(Wallet(name: "Groceries")).id)
 
         let now = Date(timeIntervalSince1970: 1_700_000_000)
-        /* I'll loop over cents instead of Doubles, for the same reason. */
+        /* In the balance test, I'll loop over cents instead of Doubles, for the same reason. */
         for cents: Int64 in [2500, 1050, -550, 10_000] {
             try transactions.insert(Transaction(walletId: walletId, amountCents: cents, category: "Food", occurredAt: now))
         }
 
-        /* I'll expect 13,000 cents with no accuracy argument, since integer sums are exact. */
+        /* At the end, I'll expect 13,000 cents with no accuracy argument, since a sum of integers is exact. */
         XCTAssertEqual(try transactions.balance(for: walletId), 13_000)
     }
 

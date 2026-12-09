@@ -25,15 +25,15 @@ public struct TransactionRepository: Sendable {
         }
     }
 
-    /* I'll make balance return an Int64, since the sum is now whole cents. */
+    /* Near the bottom, I'll make balance return an Int64, since a sum of whole cents is a whole number. */
     /// SUM(amountCents) for the wallet. Returns 0 for a wallet with no transactions.
     public func balance(for walletId: Int64) throws -> Int64 {
         try database.reader.read { db in
-            /* I'll fetch an Int64 instead of a Double, to match the new return type. */
+            /* Inside it, I'll fetch an Int64 instead of a Double, to match the new return type. */
             try Int64.fetchOne(
                 db,
                 sql: """
-                    /* I'll sum amountCents instead of amount, since that's the new column. */
+                    /* In the SQL, I'll sum amountCents instead of amount, since the amount column was dropped. */
                     SELECT COALESCE(SUM(amountCents), 0)
                     FROM "transaction"
                     WHERE walletId = ?
