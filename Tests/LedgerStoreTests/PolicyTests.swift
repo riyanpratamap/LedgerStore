@@ -1,76 +1,60 @@
-/* At the top of this new file, I'll import GRDB, XCTest, and LedgerStore, so the test can open databases and call the app code. */
+/* At the top, I'll import the test tools and the app code. */
 import GRDB
 import XCTest
 @testable import LedgerStore
 
 final class PolicyTests: XCTestCase {
-    /* 
-        Inside the class, I'll create migrate. 
-        It opens a fresh copy of the old database with one policy, since the original in Fixtures must stay untouched. 
-    */
+    /* Inside the class, I'll add migrate, so each policy gets a fresh copy of the old database. */
     func migrate(_ policy: ContestedRowPolicy, to path: String) throws -> DatabaseManager {
         try DatabaseManager(path: copyV1(to: path), policy: policy)
     }
 
-    /* Below migrate, I'll create check to measure one wallet. 
-    It starts with the version one balance from shownCents, since that's what users saw, and my baseline for Standard B. */
-    func check(_ db: Database, _ wallet: Snapshot.Wallet) throws -> (a: Bool, change: Int64, traceable: Bool) {
+    /* Below it, I'll add check, starting from the balance users saw, for Standard B. */
+    func check(_ db: Database, _ wallet: Snapshot.Wallet) throws -> (after: Int64, change: Int64, traceable: Bool) {
         let shown = try shownCents(wallet.id)
-
-        /* Next, I'll read the new balance for this wallet, which is what users will see after the migration. */
+        /* I'll read the new balance. */
         let after = try Int64.fetchOne(db, sql: #"SELECT SUM(amountCents) FROM "transaction" WHERE walletId = ?"#, arguments: [wallet.id])!
-        /* For clean, I'll leave out every flagged row, since Standard A only covers clean rows. */
-        let clean = try Int64.fetchOne(db, sql: #"SELECT SUM(amountCents) FROM "transaction" WHERE walletId = ? AND id NOT IN (SELECT id FROM migration_flag)"#, arguments: [wallet.id])!
-        
-        /* Last, I'll add the quarantined amounts back to the new balance. If that matches what users saw, every cent is still traceable. */
+        /* I'll add quarantined money back, to test traceability. */
         let quarantined = try Double.fetchOne(db, sql: "SELECT TOTAL(storedValue) FROM migration_flag WHERE walletId = ? AND action = 'quarantined'", arguments: [wallet.id])!
         let traced = BalanceFormatter.displayedCents(for: Double(after) / 100 + quarantined)
-        /* I'll return three answers, Standard A, the balance change for Standard B, and traceability, so both tests can use them. */
-        return (clean == wallet.cleanRowsBalanceCents, after - shown, traced == shown)
+        /* I'll return all three results, so the comparison and the final checks can use them. */
+        return (after, after - shown, traced == shown)
     }
 
     /*
         STOP, Look at the doc!
     */
 
-    /* Below the helpers, I'll create testComparePolicies, with one fresh copy of the old database per policy. */
+    /* Below the helpers, I'll run each policy on its own copy, so the comparison is fair. */
     func testComparePolicies() throws {
         let snapshot = try loadSnapshot()
         for policy in ContestedRowPolicy.allCases {
             let manager = try migrate(policy, to: NSTemporaryDirectory() + "\(policy).sqlite")
-            
-            /* For each policy, I'll open its migrated copy and check every wallet. */
             try manager.reader.read { db in
+                /* For every wallet, I'll print one line to compare in the terminal. */
                 for wallet in snapshot.wallets {
                     let result = try check(db, wallet)
-                    /* Then I'll print one line per wallet, with the policy, balance change, and traceability, so I can compare them in the terminal. */
                     print("\(policy) | \(wallet.name) | Bchange=\(result.change) | traceable=\(result.traceable)")
                 }
             }
         }
-    }
 
-    /*
-        STOP, Look at the doc!
-    */
+        /*
+            STOP, Look at the doc!
+        */
 
-    /* Here I'll create testQuarantineMeetsStandards, my acceptance test. It migrates with quarantine into the Output folder from Stage 4, since that's the final database I deliver. */
-    func testQuarantineMeetsStandards() throws {
-        let snapshot = try loadSnapshot()
-        let manager = try migrate(.quarantine, to: fixtures.path + "/../Output/ledger_v2.sqlite")
-
-        try manager.reader.read { db in
-            /* First, I'll count the migrated rows and list the flagged IDs. */
+        /* After the loop, I'll migrate once more with quarantine, into Output, since it's the final database. */
+        let final = try migrate(.quarantine, to: fixtures.path + "/../Output/ledger_v2.sqlite")
+        try final.reader.read { db in
+            /* I'll check that no row is lost, and the flagged IDs match the snapshot. */
             let migrated = try Int.fetchOne(db, sql: #"SELECT COUNT(*) FROM "transaction""#)!
             let flagged = try Int64.fetchAll(db, sql: "SELECT id FROM migration_flag ORDER BY id")
-            /* Together they must make five thousand, and the flagged IDs must match the snapshot, since no record may be lost. */
             XCTAssertEqual(migrated + flagged.count, 5000)
             XCTAssertEqual(flagged, snapshot.flaggedTransactionIds)
-            
-            /* Then I'll check every wallet for Standard A and traceability, since those are my acceptance criteria. */
+            /* Then I'll check every wallet matches the snapshot to the cent, for Standard A, and stays traceable. */
             for wallet in snapshot.wallets {
                 let result = try check(db, wallet)
-                XCTAssertTrue(result.a)
+                XCTAssertEqual(result.after, wallet.cleanRowsBalanceCents)
                 XCTAssertTrue(result.traceable)
             }
         }
