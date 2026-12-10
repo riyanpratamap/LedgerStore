@@ -118,3 +118,12 @@ func copyV1(to path: String) throws -> String {
     try FileManager.default.copyItem(atPath: fixtures.path + "/ledger_v1.sqlite", toPath: path)
     return path
 }
+
+/// Compares one migrated wallet with the balance version one showed.
+func check(_ db: Database, _ wallet: Snapshot.Wallet) throws -> (after: Int64, change: Int64, traceable: Bool) {
+    let shown = try shownCents(wallet.id)
+    let after = try Int64.fetchOne(db, sql: #"SELECT SUM(amountCents) FROM "transaction" WHERE walletId = ?"#, arguments: [wallet.id])!
+    let quarantined = try Double.fetchOne(db, sql: "SELECT TOTAL(storedValue) FROM migration_flag WHERE walletId = ? AND action = 'quarantined'", arguments: [wallet.id])!
+    let traced = BalanceFormatter.displayedCents(for: Double(after) / 100 + quarantined)
+    return (after, after - shown, traced == shown)
+}
