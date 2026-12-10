@@ -4,7 +4,7 @@ enum AmountCentsMigration {
     static func cents(_ amount: Double, _ rule: FloatingPointRoundingRule) -> Int64 {
         Int64(((amount * 1000).rounded() / 10).rounded(rule))
     }
-    /* On the empty line below the cents helper, I'll add the run function that DatabaseManager calls. */
+    /* On the empty line below the cents helper, I'll add the run function that DatabaseManager calls. It turns every Double into cents. */
     static func run(_ db: Database, policy: ContestedRowPolicy) throws {
         /* As the first line inside run, I'll create an empty migration_flag table from transaction, so flagged rows stay safe. */
         try db.execute(sql: #"CREATE TABLE migration_flag AS SELECT id, walletId, amount AS storedValue, '' AS reason, '' AS action FROM "transaction" WHERE 0"#)

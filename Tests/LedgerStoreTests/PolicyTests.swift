@@ -24,7 +24,7 @@ final class PolicyTests: XCTestCase {
 
                 /* Inside it, I'll loop for each wallet in snapshot wallets. */
                 for wallet in snapshot.wallets {
-                    /* I'll create result by calling check with db and the wallet. check is the helper at the bottom of LedgerStoreTests. */
+                    /* I'll create result by calling check with db and the wallet. */
                     let result = try check(db, wallet)
 
                     /* Then I'll print the policy, the wallet name, result change and result traceable, so I can compare them in the terminal. */
@@ -37,7 +37,7 @@ final class PolicyTests: XCTestCase {
             STOP, Look at the doc!
         */
 
-        /* Right after the closing brace of the policy loop, I'll create final, a DatabaseManager on a copyV1 in the Output folder, since it's the final database. I pass no policy, so it uses the new default, quarantine. */
+        /* On the new line, I'll create final, a DatabaseManager on a copyV1 in the Output folder, since it's the final database. I pass no policy, so it uses the new default, quarantine. */
         let final = try DatabaseManager(path: copyV1(to: fixtures.path + "/../Output/ledger_v2.sqlite"))
 
         /* Then I'll open final's reader with read. */
@@ -56,7 +56,7 @@ final class PolicyTests: XCTestCase {
 
             /* Then I'll loop for each wallet in snapshot wallets again. */
             for wallet in snapshot.wallets {
-                /* I'll create result by calling check with db and the wallet. */
+                /* Inside it, I'll create result by calling check on the final database, with db and the wallet. */
                 let result = try check(db, wallet)
 
                 /* I'll assert result after equals the wallet's cleanRowsBalanceCents, for Standard A. */
