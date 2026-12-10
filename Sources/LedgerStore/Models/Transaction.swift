@@ -8,7 +8,8 @@ import GRDB
 public struct Transaction: Codable, Equatable, Hashable, Sendable {
     public var id: Int64?
     public var walletId: Int64
-    /* In the struct, on the amount property, I'll change amount to amountCents, and Double to Int64, since whole cents can't drift like a Double. */
+    /* In the Transaction struct, on the amount property, I'll change the amount to amountCents, and Double to Int64, 
+    since whole cents can't drift like a Double. */
     public var amountCents: Int64
     public var category: String
     public var note: String?
