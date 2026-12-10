@@ -1,8 +1,6 @@
-/* At the top of the new file, I'll import GRDB, since the test reads the database. */
+/* At the top of the new file, I'll add three imports. GRDB to read the database, XCTest for the test, and LedgerStore as testable, so I can reach the app's code. */
 import GRDB
-/* Below it, I'll import XCTest, for the test case and the asserts. */
 import XCTest
-/* Then I'll import LedgerStore as testable, so the test can reach the app's internal code. */
 @testable import LedgerStore
 
 /* Below the imports, I'll create final class PolicyTests, a new XCTestCase, so these tests stay apart from the old ones. */
