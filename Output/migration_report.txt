@@ -1,9 +1,9 @@
-/* On line 1, I'll write my decision and the quarantine result, since it's the only policy that keeps every cent traceable. */
+/* On the first line, I'll write my decision and the quarantine result, since it's the only policy that keeps every cent traceable. */
 Decision: quarantine. Cash -136081, Main Account -12, all traceable. 12 rows kept in migration_flag.
 
-/* On line 2, I'll note the two rounding results, and why I rejected them. */
+/* On the second line, I'll note the two rounding results, and why I rejected them. */
 Rejected: roundHalfEven Cash -2, roundHalfAwayFromZero Main Account +1, not traceable.
 
-/* On lines 3 and 4, I'll list the six 'nan' IDs and the six three-decimal IDs, so support can find all twelve later. */
+/* On the last two lines, I'll list the six 'nan' IDs and the six three-decimal IDs, so support can find all twelve later. */
 nan: 22, 531, 812, 825, 902, 959
 3 decimals: 516, 869, 976, 2149, 3812, 3958

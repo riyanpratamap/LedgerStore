@@ -10,7 +10,7 @@ final class LedgerStoreTests: XCTestCase {
         tempDir = FileManager.default.temporaryDirectory
             .appendingPathComponent("LedgerStoreTests-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
-        /* On line 13, in setUp, before the last bracket, I'll pass policy quarantine, since DatabaseManager has no default policy yet. */
+        /* In setUp, at the end of the DatabaseManager line, I'll pass policy quarantine, since DatabaseManager has no default policy yet. */
         database = try DatabaseManager(path: tempDir.appendingPathComponent("ledger.sqlite").path, policy: .quarantine)
     }
 
@@ -21,13 +21,13 @@ final class LedgerStoreTests: XCTestCase {
 
     func testMigratorRunsOnEmptyDatabase() throws {
         let queue = try DatabaseQueue()
-        /* On line 23, after queue, I'll pass policy quarantine again, for the same reason. */
+        /* In testMigratorRunsOnEmptyDatabase, after queue, I'll pass policy quarantine again, for the same reason. */
         _ = try DatabaseManager(writer: queue, policy: .quarantine)
 
         try queue.read { db in
             XCTAssertTrue(try db.tableExists("wallet"))
             XCTAssertTrue(try db.tableExists("transaction"))
-            /* On line 28, I'll call the migrator with the policy, and expect both migrations, since v2-amount-cents now runs right after v1-initial. */
+            /* A few lines down in the same test, on the appliedMigrations line, I'll pass the policy, and expect both migrations, since v2-amount-cents now runs right after v1-initial. */
             XCTAssertEqual(try DatabaseManager.migrator(policy: .quarantine).appliedMigrations(db), ["v1-initial", "v2-amount-cents"])
 
             let indexed = try db.indexes(on: "transaction").map(\.columns)
@@ -50,7 +50,7 @@ final class LedgerStoreTests: XCTestCase {
         let bankId = try XCTUnwrap(bank.id)
 
         let day = Date(timeIntervalSince1970: 1_700_000_000)
-        /* On lines 50 to 52, I'll change each amount label to amountCents, and write each value in cents, so 4.5 becomes 450, since the model now takes cents. */
+        /* In testInsertAndFetchByWallet, on the three insert lines, I'll change each amount label to amountCents, and write each value in cents, so 4.5 becomes 450, since the model now takes cents. */
         try transactions.insert(Transaction(walletId: cashId, amountCents: 450, category: "Coffee", occurredAt: day))
                 try transactions.insert(Transaction(walletId: cashId, amountCents: 1200, category: "lunch", note: "w/ team", occurredAt: day.addingTimeInterval(3600)))
         try transactions.insert(Transaction(walletId: bankId, amountCents: 120_000, category: "Salary", occurredAt: day))
@@ -69,12 +69,12 @@ final class LedgerStoreTests: XCTestCase {
         let walletId = try XCTUnwrap(wallets.insert(Wallet(name: "Groceries")).id)
 
         let now = Date(timeIntervalSince1970: 1_700_000_000)
-        /* On line 68, I'll loop over cents instead of Doubles. On line 69, I'll pass them as amountCents. */
+        /* In testBalanceOfSmallWallet, on the for line, I'll loop over cents instead of Doubles. On the insert line below it, I'll pass them as amountCents. */
         for cents: Int64 in [2500, 1050, -550, 10_000] {
             try transactions.insert(Transaction(walletId: walletId, amountCents: cents, category: "Food", occurredAt: now))
         }
 
-        /* On line 72, I'll expect 13,000 cents with no accuracy argument, since a sum of integers is exact. */
+        /* On the last line of the same test, I'll expect 13,000 cents with no accuracy argument, since a sum of integers is exact. */
         XCTAssertEqual(try transactions.balance(for: walletId), 13_000)
     }
 
