@@ -1,20 +1,9 @@
-/* First, I'll type a title line, so anyone can tell which migration this report covers. */
-LedgerLite migration report, v2-amount-cents
+/* On line 1, I'll write my decision and the quarantine result, since it's the only policy that keeps every cent traceable. */
+Decision: quarantine. Cash -136081, Main Account -12, all traceable. 12 rows kept in migration_flag.
 
-/* Next, the quarantine result from Stage 3. It's the only policy that keeps every cent traceable. */
-quarantine: Cash -136081 cents, Main -12 cents, traceable in all wallets
+/* On line 2, I'll note the two rounding results, and why I rejected them. */
+Rejected: roundHalfEven Cash -2, roundHalfAwayFromZero Main Account +1, not traceable.
 
-/* Then roundHalfEven. It moves Cash by two cents, and that change can't be traced. */
-roundHalfEven: Cash -2 cents, not traceable
-
-/* Then roundHalfAwayFromZero. It moves Main Account by one cent, and that can't be traced either. */
-roundHalfAwayFromZero: Main +1 cent, not traceable
-
-/* Now my decision, so support knows where the flagged rows went. */
-Decision: quarantine. All 12 rows kept in migration_flag.
-
-/* Last, the six 'nan' IDs from the audit, so support can find them later. */
+/* On lines 3 and 4, I'll list the six 'nan' IDs and the six three-decimal IDs, so support can find all twelve later. */
 nan: 22, 531, 812, 825, 902, 959
-
-/* And the six three-decimal IDs, for the same reason. I'll check every number against the terminal in the final step. */
 3 decimals: 516, 869, 976, 2149, 3812, 3958

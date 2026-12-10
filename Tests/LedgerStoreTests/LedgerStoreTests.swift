@@ -10,7 +10,7 @@ final class LedgerStoreTests: XCTestCase {
         tempDir = FileManager.default.temporaryDirectory
             .appendingPathComponent("LedgerStoreTests-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
-        /* In setUp at the top, I'll pass policy quarantine, since DatabaseManager has no default policy yet. */
+        /* On line 13, in setUp, before the last bracket, I'll pass policy quarantine, since DatabaseManager has no default policy yet. */
         database = try DatabaseManager(path: tempDir.appendingPathComponent("ledger.sqlite").path, policy: .quarantine)
     }
 
@@ -21,13 +21,13 @@ final class LedgerStoreTests: XCTestCase {
 
     func testMigratorRunsOnEmptyDatabase() throws {
         let queue = try DatabaseQueue()
-        /* In the first test, I'll pass policy quarantine here too, for the same reason. */
+        /* On line 23, after queue, I'll pass policy quarantine again, for the same reason. */
         _ = try DatabaseManager(writer: queue, policy: .quarantine)
 
         try queue.read { db in
             XCTAssertTrue(try db.tableExists("wallet"))
             XCTAssertTrue(try db.tableExists("transaction"))
-            /* A few lines down, I'll expect both migrations, since v2-amount-cents now runs right after v1-initial. */
+            /* On line 28, I'll call the migrator with the policy, and expect both migrations, since v2-amount-cents now runs right after v1-initial. */
             XCTAssertEqual(try DatabaseManager.migrator(policy: .quarantine).appliedMigrations(db), ["v1-initial", "v2-amount-cents"])
 
             let indexed = try db.indexes(on: "transaction").map(\.columns)
@@ -50,10 +50,9 @@ final class LedgerStoreTests: XCTestCase {
         let bankId = try XCTUnwrap(bank.id)
 
         let day = Date(timeIntervalSince1970: 1_700_000_000)
-        /* In the insert test, I'll change the sample amounts to cents, so 4.5 becomes 450, since the model now takes amountCents. */
+        /* On lines 50 to 52, I'll change each amount label to amountCents, and write each value in cents, so 4.5 becomes 450, since the model now takes cents. */
         try transactions.insert(Transaction(walletId: cashId, amountCents: 450, category: "Coffee", occurredAt: day))
-        /* Then I'll add a second Cash row and one bank row, so the fetch test has two wallets to tell apart. */
-        try transactions.insert(Transaction(walletId: cashId, amountCents: 1200, category: "lunch", note: "w/ team", occurredAt: day.addingTimeInterval(3600)))
+                try transactions.insert(Transaction(walletId: cashId, amountCents: 1200, category: "lunch", note: "w/ team", occurredAt: day.addingTimeInterval(3600)))
         try transactions.insert(Transaction(walletId: bankId, amountCents: 120_000, category: "Salary", occurredAt: day))
 
         let fetched = try transactions.fetch(walletId: cashId)
@@ -70,12 +69,12 @@ final class LedgerStoreTests: XCTestCase {
         let walletId = try XCTUnwrap(wallets.insert(Wallet(name: "Groceries")).id)
 
         let now = Date(timeIntervalSince1970: 1_700_000_000)
-        /* In the balance test, I'll loop over cents instead of Doubles, for the same reason. */
+        /* On line 68, I'll loop over cents instead of Doubles. On line 69, I'll pass them as amountCents. */
         for cents: Int64 in [2500, 1050, -550, 10_000] {
             try transactions.insert(Transaction(walletId: walletId, amountCents: cents, category: "Food", occurredAt: now))
         }
 
-        /* At the end, I'll expect 13,000 cents with no accuracy argument, since a sum of integers is exact. */
+        /* On line 72, I'll expect 13,000 cents with no accuracy argument, since a sum of integers is exact. */
         XCTAssertEqual(try transactions.balance(for: walletId), 13_000)
     }
 
@@ -124,4 +123,13 @@ func copyV1(to path: String) throws -> String {
     try? FileManager.default.removeItem(atPath: path)
     try FileManager.default.copyItem(atPath: fixtures.path + "/ledger_v1.sqlite", toPath: path)
     return path
+}
+
+/// Compares one migrated wallet with the balance version one showed.
+func check(_ db: Database, _ wallet: Snapshot.Wallet) throws -> (after: Int64, change: Int64, traceable: Bool) {
+    let shown = try shownCents(wallet.id)
+    let after = try Int64.fetchOne(db, sql: #"SELECT SUM(amountCents) FROM "transaction" WHERE walletId = ?"#, arguments: [wallet.id])!
+    let quarantined = try Double.fetchOne(db, sql: "SELECT TOTAL(storedValue) FROM migration_flag WHERE walletId = ? AND action = 'quarantined'", arguments: [wallet.id])!
+    let traced = BalanceFormatter.displayedCents(for: Double(after) / 100 + quarantined)
+    return (after, after - shown, traced == shown)
 }

@@ -8,13 +8,13 @@ import GRDB
 public struct Transaction: Codable, Equatable, Hashable, Sendable {
     public var id: Int64?
     public var walletId: Int64
-    /* For the Transaction struct, I'll change amount property to amountCents as an Int64, since whole cents can't drift like a Double. */
+    /* On line 11, I'll change amount to amountCents, and Double to Int64, since whole cents can't drift like a Double. */
     public var amountCents: Int64
     public var category: String
     public var note: String?
     public var occurredAt: Date
 
-    /* In the initializer, I'll rename the parameter amount to amountCents, so it matches the property. */
+    /* On line 19, in the initializer, I'll make the same two changes, so the parameter matches the property. */
     public init(
         id: Int64? = nil,
         walletId: Int64,
@@ -25,7 +25,7 @@ public struct Transaction: Codable, Equatable, Hashable, Sendable {
     ) {
         self.id = id
         self.walletId = walletId
-        /* Then in the initializer body, I'll assign amountCents, to match the new parameter. */
+        /* On line 26, I'll change both amounts to amountCents, to match the new parameter. */
         self.amountCents = amountCents
         self.category = category
         self.note = note
@@ -43,7 +43,7 @@ extension Transaction: FetchableRecord, MutablePersistableRecord {
     public enum Columns {
         public static let id = Column(CodingKeys.id)
         public static let walletId = Column(CodingKeys.walletId)
-        /* Further down, in Columns, I'll rename the amount column to amountCents, since the old amount column no longer exists. */
+        /* On line 43, in Columns, I'll change both amounts to amountCents, since the old amount column is dropped. */
         public static let amountCents = Column(CodingKeys.amountCents)
         public static let category = Column(CodingKeys.category)
         public static let note = Column(CodingKeys.note)

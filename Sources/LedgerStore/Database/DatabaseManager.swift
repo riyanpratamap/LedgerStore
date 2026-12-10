@@ -5,7 +5,7 @@ import GRDB
 public final class DatabaseManager: Sendable {
     public let writer: any DatabaseWriter
 
-    /* Near the top, I'll add a policy parameter to this initializer, so the caller decides how contested rows are handled. The default comes later, in Stage 3C, after the comparison. */
+    /* On line 9, after path String, I'll add a policy parameter, so the caller decides how contested rows are handled. The default comes later, in Stage 3C, after the comparison. */
     /// Opens (or creates) the database file at `path` and migrates it.
     public convenience init(path: String, policy: ContestedRowPolicy = .quarantine) throws {
         var config = Configuration()
@@ -14,21 +14,21 @@ public final class DatabaseManager: Sendable {
         config.publicStatementArguments = true
         #endif
         let pool = try DatabasePool(path: path, configuration: config)
-        /* At the end of this initializer, I'll pass the policy on to the writer initializer, since that's the one that runs the migrations. */
+        /* On line 16, after writer pool, I'll pass the policy on, since the writer initializer runs the migrations. */
         try self.init(writer: pool, policy: policy)
     }
 
-    /* Just below, I'll add the same policy parameter to the writer initializer, since the tests open in-memory databases through it. */
+    /* On line 20, after DatabaseWriter, I'll add the same policy parameter, since the tests open in-memory databases through it. */
     /// Wraps an existing writer. Used by tests with an in-memory `DatabaseQueue`.
     public init(writer: any DatabaseWriter, policy: ContestedRowPolicy = .quarantine) throws {
         self.writer = writer
-        /* Inside it, I'll call the migrator with the policy, instead of the old static property. */
+        /* On line 22, after migrator, I'll pass the policy, instead of using the old static property. */
         try Self.migrator(policy: policy).migrate(writer)
     }
 
     public var reader: any DatabaseReader { writer }
 
-    /* Further down, I'll turn the migrator into a function that takes the policy, since a static property can't take a parameter. */
+    /* On line 27, I'll turn the migrator into a function that takes the policy, since a static property can't take a parameter. */
     public static func migrator(policy: ContestedRowPolicy) -> DatabaseMigrator {
         var migrator = DatabaseMigrator()
 
@@ -69,7 +69,7 @@ public final class DatabaseManager: Sendable {
             )
         }
 
-        /* At the end of the migrator, after v1-initial, I'll register v2-amount-cents. I can't edit v1-initial, because it already ran on users' devices. */
+        /* At the end of line 65, where v1-initial closes, I'll press Enter and register v2-amount-cents. I can't edit v1-initial, because it already ran on users' devices. */
         migrator.registerMigration("v2-amount-cents") { db in
             try AmountCentsMigration.run(db, policy: policy)
         }
